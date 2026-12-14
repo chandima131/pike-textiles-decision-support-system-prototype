@@ -1,0 +1,24 @@
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(`/api/${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw new Error(
+      Array.isArray(data.detail)
+        ? data.detail
+            .map((d: unknown) =>
+              typeof d === "string" ? d : JSON.stringify(d),
+            )
+            .join(" ")
+        : data.detail || "Request failed",
+    );
+  return data;
+}
