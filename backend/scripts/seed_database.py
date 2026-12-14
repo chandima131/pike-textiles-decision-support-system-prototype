@@ -6,6 +6,7 @@ from app.database import connect, DEFAULT_PATH
 
 
 def seed(path=DEFAULT_PATH):
+    """Delete existing tables and fill them with demonstration data."""
     with connect(path) as db:
         db.executescript('''
         DROP TABLE IF EXISTS materials;

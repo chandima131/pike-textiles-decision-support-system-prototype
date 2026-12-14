@@ -16,6 +16,7 @@ export const initialOrder: Order = {
   activities: [],
   extra_costs: [],
 };
+/** Keep the order shared between configuration and costing. */
 export default function App() {
   const [materials, setMaterials] = useState<Material[]>([]),
     [formats, setFormats] = useState<BookFormat[]>([]),
@@ -60,6 +61,7 @@ export default function App() {
       controller.abort();
     };
   }, [order, ready]);
+  /** Add a swatch with a new ID and the chosen material details. */
   function addSwatch(material?: Material, customer?: Partial<Swatch>) {
     const swatch: Swatch = {
       id: `SW-${String(nextId.current++).padStart(3, "0")}`,

@@ -4,6 +4,7 @@ from .models import ValidationResult
 
 
 def material(swatch, data):
+    """Get catalogue details or use the customer material details."""
     if swatch.material_id:
         return next((m for m in data['materials'] if m['id'] == swatch.material_id), None)
     return dict(id=f'CUSTOM-{swatch.id}', fabric=swatch.fabric, colour=swatch.colour,
@@ -13,7 +14,9 @@ def material(swatch, data):
 
 
 def classify(swatch, mat, data):
+    """Choose the cutting method and time multiplier from the matching rules."""
     facts = dict(thickness=D(str(mat['thickness'])), pattern=mat['pattern'], cutting=swatch.cutting)
+    # Use the first matching rule, starting with the highest priority.
     for rule in sorted(data['complexity_rules'], key=lambda r: (-r['priority'], r['id'])):
         if not rule['active'] or rule['field'] not in facts:
             continue
@@ -30,6 +33,7 @@ def classify(swatch, mat, data):
 
 
 def validate(order, data):
+    """Check book capacity, swatch sizes and available fabric."""
     from .costing import consumption
     errors, warnings = [], []
     fmt = next((f for f in data['book_formats'] if f['id'] == order.format_id), None)
@@ -42,6 +46,7 @@ def validate(order, data):
             errors.append(f'This format supports at most {capacity} swatches per page.')
         if pages > fmt['max_pages'] or order.required_swatches > fmt['max_pages'] * min(order.per_page, capacity):
             errors.append(f'Book capacity exceeded: maximum {fmt["max_pages"]} pages.')
+        # Subtract the gaps before calculating the space for each swatch.
         cell_w = D(fmt['usable_width'] - (fmt['columns']-1)*fmt['spacing']) / fmt['columns']
         cell_h = D(fmt['usable_height'] - (fmt['rows']-1)*fmt['spacing']) / fmt['rows']
         for s in order.swatches:
@@ -64,6 +69,7 @@ def validate(order, data):
             if row['customer'] and row['purchase'] > 0:
                 message = f'{", ".join(row["swatch_ids"])}: customer material short by {row["required_length"] - row["supplied"]:.3f} m.'
                 warnings.append(message)
+                # A fabric shortage needs permission to buy and a known price.
                 if not row['purchase_allowed'] or row['unit_price'] is None:
                     errors.append(message + ' Supply more fabric or enable purchase with a known price.')
     return ValidationResult(valid=not errors, errors=errors, warnings=warnings, pages=pages, physical_swatches=order.books * len(order.swatches))

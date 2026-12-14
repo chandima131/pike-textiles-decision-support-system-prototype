@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { api } from "../services/api";
 import type { Order, Result, Activity } from "../types";
+/** Display an amount in British pounds. */
 export const gbp = (n: unknown) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(
     Number(n),
   );
+/** Show metres and hours to three decimal places. */
 const fixed = (n: unknown) => Number(n).toFixed(3);
+/** Show calculated costs and let the user adjust the order. */
 export default function CostEstimation({
   order,
   setOrder,
@@ -46,12 +49,15 @@ export default function CostEstimation({
       clearTimeout(timer);
     };
   }, [order]);
+  /** Update order fields and request a new calculation. */
   const patch = (p: Partial<Order>) => setOrder((o) => ({ ...o, ...p }));
+  /** Save an activity edit, matching it by ID. */
   const saveActivity = (a: Activity) =>
     setOrder((o) => ({
       ...o,
       activities: [...o.activities.filter((x) => x.id !== a.id), a],
     }));
+  /** Open a new activity for editing. */
   const newActivity = () =>
     setActivity({
       id: `custom-${Date.now()}`,

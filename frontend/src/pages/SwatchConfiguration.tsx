@@ -10,6 +10,7 @@ type Props = {
   addSwatch: (m?: Material, c?: Partial<Swatch>) => void;
   onContinue: () => void;
 };
+/** Edit swatches and preview the book. The backend checks the order. */
 export default function SwatchConfiguration({
   materials,
   formats,
@@ -25,7 +26,9 @@ export default function SwatchConfiguration({
     [defaultW, setDefaultW] = useState(80),
     [defaultH, setDefaultH] = useState(80);
   const format = formats.find((f) => f.id === order.format_id)!;
+  /** Update the order fields. */
   const patch = (p: Partial<Order>) => setOrder((o) => ({ ...o, ...p }));
+  /** Update the swatch with the matching ID. */
   const edit = (id: string, p: Partial<Swatch>) =>
     setOrder((o) => ({
       ...o,

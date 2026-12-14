@@ -1,3 +1,4 @@
+/** Send an API request and report errors. Use POST when a body is provided. */
 export async function api<T>(
   path: string,
   body?: unknown,

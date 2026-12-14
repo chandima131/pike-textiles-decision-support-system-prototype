@@ -11,27 +11,32 @@ app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173','http:
 
 @app.get('/api/materials')
 def materials(q: str = Query(default='')):
+    """Find materials by ID, fabric, colour or pattern."""
     return [m for m in load_data()['materials'] if q.lower() in f'{m["id"]} {m["fabric"]} {m["colour"]} {m["pattern"]}'.lower()]
 
 
 @app.get('/api/book-formats')
 def formats():
+    """Return available book formats and their size limits."""
     return load_data()['book_formats']
 
 
 @app.get('/api/configuration')
 def configuration():
+    """Return default pricing settings and production activities."""
     data = load_data()
     return dict(settings=data['settings'], activities=data['production_activities'])
 
 
 @app.post('/api/validate', response_model=ValidationResult)
 def validation(order: Order):
+    """Check the order and return any errors or warnings."""
     return validate(order, load_data())
 
 
 @app.post('/api/calculate', response_model=CalculationResult)
 def calculation(order: Order):
+    """Check the order before calculating its price."""
     data = load_data()
     result = validate(order, data)
     if not result.valid:
