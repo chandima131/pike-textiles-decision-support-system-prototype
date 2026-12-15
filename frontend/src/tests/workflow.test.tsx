@@ -153,6 +153,29 @@ async function costing() {
   await screen.findByRole("button", { name: /View all swatches/ });
 }
 describe("Configuration", () => {
+  it("shows the database empty message from the backend", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(
+      { detail: "Database is empty. Load catalogue and business configuration data to continue." },
+      { status: 503 },
+    )));
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Database is empty. Load catalogue and business configuration data to continue.",
+    );
+    expect(screen.queryByText("Loading catalogue and business configuration…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Continue to costing/ })).not.toBeInTheDocument();
+  });
+
+  it("shows a server error and stops loading when the catalogue request fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Internal Server Error", { status: 500 })));
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
+    expect(screen.queryByText("Loading catalogue and business configuration…")).not.toBeInTheDocument();
+    expect(screen.getByText(/Refresh the page to try again/)).toBeVisible();
+  });
+
   it("renders catalogue and filters materials", async () => {
     await load();
     expect(

@@ -15,6 +15,8 @@ npm.cmd ci
 cd ..
 ```
 
+The database seed command is required before the first run; installing dependencies does not create the catalogue tables. If your existing environment is named `venv`, substitute `.\venv\Scripts\python.exe` for `.\.venv\Scripts\python.exe` in these commands.
+
 Start the backend:
 
 ```powershell
@@ -29,8 +31,6 @@ npm.cmd run dev
 ```
 
 Open http://127.0.0.1:5173/. API documentation: http://127.0.0.1:8000/docs. Stop each server with Ctrl+C. Vite proxies `/api` to FastAPI; the app needs no external services.
-
-For this workspace, a portable Python runtime and installed packages are already available. Substitute `.\.runtime\python\python.exe` for `.\.venv\Scripts\python.exe` in the commands above; creating a virtual environment is unnecessary for that runtime.
 
 ## Interview walkthrough
 

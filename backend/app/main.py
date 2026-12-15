@@ -1,12 +1,18 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from .models import Order, ValidationResult, CalculationResult
-from .repositories import load_data
+from .repositories import DatabaseEmptyError, load_data
 from .configuration import validate
 from .costing import calculate
 
 app = FastAPI(title='Pike Textiles CPQ')
 app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173','http://127.0.0.1:5173'], allow_methods=['GET','POST'], allow_headers=['Content-Type'])
+
+
+@app.exception_handler(DatabaseEmptyError)
+async def database_empty_handler(request, exc: DatabaseEmptyError):
+    return JSONResponse(status_code=503, content={'detail': str(exc)})
 
 
 @app.get('/api/materials')

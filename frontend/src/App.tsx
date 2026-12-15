@@ -117,7 +117,9 @@ export default function App() {
           </div>
         )}
         {!ready ? (
-          <p>Loading catalogue and business configuration…</p>
+          <p>{error
+            ? "Catalogue and business configuration could not be loaded. Refresh the page to try again."
+            : "Loading catalogue and business configuration…"}</p>
         ) : screen === "configuration" ? (
           <SwatchConfiguration
             {...{ materials, formats, order, setOrder, validation, addSwatch }}
