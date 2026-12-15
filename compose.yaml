@@ -1,0 +1,25 @@
+name: pike-textiles-cpq
+
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      CPQ_DB: /data/cpq.sqlite3
+    volumes:
+      - cpq_data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+
+volumes:
+  cpq_data:

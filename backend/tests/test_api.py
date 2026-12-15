@@ -5,6 +5,16 @@ from app.main import app
 from scripts.seed_database import seed
 
 
+def test_health_without_database(tmp_path, monkeypatch):
+    path = tmp_path / 'missing.sqlite3'
+    monkeypatch.setenv('CPQ_DB', str(path))
+    with TestClient(app) as client:
+        response = client.get('/api/health')
+    assert response.status_code == 200
+    assert response.json() == {'status': 'ok'}
+    assert not path.exists()
+
+
 def test_api_workflow(database,monkeypatch):
     monkeypatch.setenv('CPQ_DB',str(database))
     with TestClient(app) as client:

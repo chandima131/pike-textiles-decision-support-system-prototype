@@ -15,6 +15,12 @@ async def database_empty_handler(request, exc: DatabaseEmptyError):
     return JSONResponse(status_code=503, content={'detail': str(exc)})
 
 
+@app.get('/api/health')
+def health():
+    """Check that the API is running, including when the catalogue is empty."""
+    return {'status': 'ok'}
+
+
 @app.get('/api/materials')
 def materials(q: str = Query(default='')):
     """Find materials by ID, fabric, colour or pattern."""

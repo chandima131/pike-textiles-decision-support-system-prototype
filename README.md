@@ -2,6 +2,40 @@
 
 A local interview prototype with connected Swatch Configuration and Cost Estimation screens. React/TypeScript collects inputs; FastAPI validates and calculates; SQLite holds the catalogue, book constraints, rules and rates. All sample prices and timings are illustrative.
 
+## Run with Docker
+
+Start Docker Desktop with Linux containers enabled. From the project root:
+
+```powershell
+docker compose up --build -d --wait
+```
+
+Open http://localhost:8080/. API documentation is at http://localhost:8080/docs. Nginx serves the built frontend and proxies API requests to FastAPI; a separate backend port is not published. To use another host port, set `$env:APP_PORT = '8081'` before starting Compose.
+
+Docker stores SQLite in the `cpq_data` named volume at `/data/cpq.sqlite3`, separately from the local `backend/cpq.sqlite3` file. A fresh volume starts empty, and the page displays **Database is empty**. The API health check remains healthy so the page can display this message.
+
+To load the demonstration catalogue for the first run:
+
+```powershell
+docker compose exec backend python scripts/seed_database.py --path /data/cpq.sqlite3
+```
+
+Refresh the page after seeding. Running this seed command again **resets all six tables** to demonstration data; container startup and rebuilds do not reseed the database.
+
+View service status and logs, or stop the app:
+
+```powershell
+docker compose ps
+docker compose logs --tail 100 -f
+docker compose down
+```
+
+`docker compose down` preserves the database volume. To rebuild after code changes, run the startup command again. To change an existing parameter inside Docker:
+
+```powershell
+docker compose exec backend python scripts/update_parameter.py material-price MAT-001 36
+```
+
 ## Run locally
 
 Requirements: Python 3.11+ and Node.js 22.12+ (or 24+). Run commands from this project root in PowerShell.

@@ -51,6 +51,23 @@ These use React Testing Library with mocked API responses. They verify input sta
 | Margin and shipping | Request sends 25% margin and £25 shipping; returned £519.40 displayed | Match | PASS |
 | Extra direct cost | Artwork £30 included in request | Match | PASS |
 
+## Docker verification (15 December 2026)
+
+Docker Desktop Linux containers; Docker 27.4.0 and Compose 2.31.0. Both images were built from their Dockerfiles and both services reported healthy.
+
+| Check | Observed result | Status |
+| --- | --- | --- |
+| `docker compose config --quiet` | Compose configuration accepted | PASS |
+| Backend regression suite in the local Python 3.12 environment | 37 passed; one upstream Starlette HTTPX deprecation warning | PASS |
+| `docker compose up --build -d --wait --wait-timeout 120` | Backend and frontend images built; both containers healthy | PASS |
+| `docker compose exec -T frontend nginx -t` | Nginx configuration syntax accepted | PASS |
+| HTTP requests through port 8080 | Frontend, built JavaScript, SPA fallback, health endpoint, API documentation and OpenAPI schema available | PASS |
+| Fresh Docker database volume | Catalogue returned HTTP 503 with the explicit database-empty message; both containers remained healthy | PASS |
+| Explicit demo seed and quotation | 24 materials, two book formats; 100 books with 20 swatches validated and calculated as 2,000 physical swatches, three pages/book and GBP 1,733.05 | PASS |
+| `docker compose up -d --force-recreate --wait --wait-timeout 120` | Database SHA-256 unchanged after recreating both containers; 24 materials still available through Nginx | PASS |
+
+Docker uses a separate named volume; these checks did not reset the local `backend/cpq.sqlite3` database. The Docker services were left running on http://localhost:8080/ with demonstration data loaded. Verification used HTTP and container commands.
+
 ## Local runtime and browser checks
 
 FastAPI started successfully on 127.0.0.1:8000 and Vite on 127.0.0.1:5173. Chrome loaded the live catalogue from the running API. Clicking **Load 20-swatch example** produced 20 rows, a populated 3×3 colour preview, 3 pages, 2,000 physical swatches, “Configuration ready” and an enabled Continue button. The configuration screen was visually inspected at desktop width.
