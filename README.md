@@ -134,13 +134,6 @@ npm.cmd run build
 ```
 
 The backend uses a freshly seeded temporary SQLite database per test. Frontend tests exercise React components with a mock HTTP boundary; an API integration test separately exercises FastAPI and SQLite. See `TEST_REPORT.md` for executed results and manual verification limits.
-
-## Question 5: scaling beyond the prototype
-
-SQLite keeps the demonstration easy to reset. A production application could use PostgreSQL behind the repository boundary. Indexed material variant tables plus database filtering and pagination would support thousands of catalogue records; this prototype loads its small catalogue into memory. Batched demand calculations already avoid iterating through all physical swatches.
-
-Additional manufacturing conditions can extend the structured rule evaluator. Authorised administration interfaces would manage validated parameter changes. Transactional updates and a server database would support concurrent users; versioned rule/rate sets and immutable quotation snapshots would preserve historical pricing. Independent calculation modules make these changes testable without rebuilding the presentation layer. These production features are intentionally outside this prototype.
-
 ## Known limitations
 
 Selections live in browser memory and survive screen navigation, but not reloads. There is no quotation persistence, export, approval workflow, authentication or administration UI. Catalogue data is a session snapshot; validation and costing read fresh database values. The supplied attachment contained the implementation brief, but no SVG files or architecture documents; the navy-and-white design follows the brief rather than a verified pixel-exact reference recreation.
