@@ -1,28 +1,61 @@
 # Pike Textiles CPQ
 
-A local interview prototype with connected Swatch Configuration and Cost Estimation screens. React/TypeScript collects inputs; FastAPI validates and calculates; SQLite holds the catalogue, book constraints, rules and rates. All sample prices and timings are illustrative.
+A Configure, Price and Quote (CPQ) prototype for Pike Textiles. The application allows designers to configure fabric sample books, estimate material and production costs, and calculate a proposed quotation.
 
-## Run with Docker
+The prototype uses demonstration pricing and production data rather than actual Pike Textiles business data.
 
-Start Docker Desktop with Linux containers enabled. From the project root:
+## Live demo
+
+[Open the application](https://pike-textiles-demo.chandimasamarakoon-samankumari.workers.dev/)
+
+The application is deployed on Cloudflare Workers and Containers. The first request after a period of inactivity may take longer while the container starts.
+
+## Technology stack
+
+| Component | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | Python, FastAPI, Pydantic |
+| Database | SQLite |
+| Local deployment | Docker Compose, Nginx |
+| Cloud deployment | Cloudflare Workers and Containers |
+| Backend testing | pytest |
+
+## Features
+
+- Configure sample books using fabrics, colours, patterns and swatch dimensions.
+- Validate book capacity and manufacturing constraints.
+- Estimate material consumption, wastage and customer-supplied fabric requirements.
+- Calculate labour, machine and consumable costs.
+- Adjust production activities, direct charges, margin and shipping.
+- Generate a proposed quotation with an itemised cost breakdown.
+- Update pricing and configuration parameters independently of the user interface.
+
+## Getting started
+
+### Run with Docker
+
+Docker Desktop must be running with Linux containers enabled.
+
+From the project root:
 
 ```powershell
 docker compose up --build -d --wait
 ```
 
-Open http://localhost:8080/. API documentation is at http://localhost:8080/docs. Nginx serves the built frontend and proxies API requests to FastAPI; a separate backend port is not published. To use another host port, set `$env:APP_PORT = '8081'` before starting Compose.
-
-Docker stores SQLite in the `cpq_data` named volume at `/data/cpq.sqlite3`, separately from the local `backend/cpq.sqlite3` file. A fresh volume starts empty, and the page displays **Database is empty**. The API health check remains healthy so the page can display this message.
-
-To load the demonstration catalogue for the first run:
+For a new database, load the demonstration data:
 
 ```powershell
 docker compose exec backend python scripts/seed_database.py --path /data/cpq.sqlite3
 ```
 
-Refresh the page after seeding. Running this seed command again **resets all six tables** to demonstration data; container startup and rebuilds do not reseed the database.
+Open the application at http://localhost:8080/.
 
-View service status and logs, or stop the app:
+API documentation is available at http://localhost:8080/docs.
+
+The SQLite database is stored in the `cpq_data` Docker volume. Container rebuilds do not reset the database. Running the seed script again replaces the existing data with demonstration values.
+
+To view service status, inspect logs or stop the application:
 
 ```powershell
 docker compose ps
@@ -30,15 +63,15 @@ docker compose logs --tail 100 -f
 docker compose down
 ```
 
-`docker compose down` preserves the database volume. To rebuild after code changes, run the startup command again. To change an existing parameter inside Docker:
+### Run locally without Docker
 
-```powershell
-docker compose exec backend python scripts/update_parameter.py material-price MAT-001 36
-```
+Requirements:
 
-## Run locally
+- Python 3.11 or later
+- Node.js 22.12+ or 24+
+- npm
 
-Requirements: Python 3.11+ and Node.js 22.12+ (or 24+). Run commands from this project root in PowerShell.
+From the project root, create a virtual environment and install the dependencies:
 
 ```powershell
 python -m venv .venv
@@ -49,66 +82,79 @@ npm.cmd ci
 cd ..
 ```
 
-The database seed command is required before the first run; installing dependencies does not create the catalogue tables. If your existing environment is named `venv`, substitute `.\venv\Scripts\python.exe` for `.\.venv\Scripts\python.exe` in these commands.
-
 Start the backend:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal:
+In a separate terminal, start the frontend:
 
 ```powershell
 cd frontend
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:5173/. API documentation: http://127.0.0.1:8000/docs. Stop each server with Ctrl+C. Vite proxies `/api` to FastAPI; the app needs no external services.
+| Service | URL |
+| --- | --- |
+| Frontend | http://127.0.0.1:5173/ |
+| API documentation | http://127.0.0.1:8000/docs |
 
-## Interview walkthrough
-
-1. Click **Load 20-swatch example**. Defaults are 100 books, 20 swatches, a 300 × 300 mm book, nine swatches per page and 80 × 80 mm swatches.
-2. Search the catalogue, edit a dimension, inspect the validation message, then restore 80 mm. The backend determines whether Continue is enabled.
-3. Continue to costing: the order has 2,000 physical swatches, three pages per book and 300 sample pages. Material consumption lists each variant's demand details inline, with about five rows visible. Scroll inside the table to see every material; the header and total material cost stay visible.
-4. Add or edit an activity, add a direct charge, and change margin or shipping. The API recalculates automatically. Back preserves the selected configuration.
-5. To demonstrate customer fabric, remove one selected swatch and add a customer material. Insufficient supply blocks costing until metres are increased or **Buy shortage** is selected with a known price.
-
-## Database initialisation and business changes
-
-`backend/cpq.sqlite3` is created by the seed script. Running the script again **resets all six tables** to demonstration values. Use `--path another.sqlite3` for a separate database and set `CPQ_DB` to its path before starting the API.
-
-For Question 5, update a parameter without editing React or calculation formulas:
-
-```powershell
-.\.runtime\python\python.exe backend/scripts/update_parameter.py material-price MAT-001 36
-.\.runtime\python\python.exe backend/scripts/update_parameter.py max-pages square300 2
-.\.runtime\python\python.exe backend/scripts/update_parameter.py labour-rate labour 30
-```
-
-The API reads SQLite for each request. On the costing screen, change shipping to trigger a fresh calculation after changing a price or rate. Return to configuration and change any input to revalidate the reduced two-page capacity. Refresh the browser to update catalogue price labels (refresh starts a new configuration). Reseed to restore defaults.
-
-Equivalent SQL:
-
-```sql
-UPDATE materials SET price = '36' WHERE id = 'MAT-001';
-UPDATE book_formats SET max_pages = 2 WHERE id = 'square300';
-UPDATE cost_rates SET rate = '30' WHERE id = 'labour';
-```
+Vite proxies API requests to FastAPI during local development.
 
 ## Architecture
 
-| Responsibility | Location |
+The application separates presentation, configuration rules, costing logic and business data. The frontend collects order details and displays results. The backend validates the configuration and calculates the quotation using parameters retrieved from SQLite.
+
+| Module | Responsibility |
 | --- | --- |
-| Inputs, navigation, preview, API results | `frontend/src/pages`, `App.tsx` |
-| HTTP and request/response validation | `backend/app/main.py`, `models.py` |
-| Book validation and manufacturing classification | `backend/app/configuration.py` |
-| Material demand, activity time, costing and pricing | `backend/app/costing.py` |
-| SQLite connections and data reads | `database.py`, `repositories.py` |
-| Catalogue, formats, rules, rates and defaults | Six SQLite tables seeded by `scripts/seed_database.py` |
+| `frontend/src/pages/`, `App.tsx` | User interface and navigation |
+| `backend/app/main.py` | API endpoints |
+| `backend/app/models.py` | Request and response models |
+| `backend/app/configuration.py` | Configuration validation and manufacturing rules |
+| `backend/app/costing.py` | Material estimation, production time and pricing |
+| `backend/app/database.py` | Database connections |
+| `backend/app/repositories.py` | Data access |
+| `backend/scripts/` | Database initialisation and parameter updates |
 
-The engines receive an order and repository data; they do not query SQLite or depend on FastAPI. Pydantic rejects structurally invalid inputs, while the configuration engine reports business errors. Calculation is refused when configuration is invalid. The interface holds example input defaults, but authoritative constraints, prices and timings come from the backend.
+The configuration and costing modules do not depend directly on FastAPI or SQLite. They receive order details and business data through the application layer. Invalid configurations are rejected before costing.
 
+## Business rules and pricing data
+
+Material prices, book constraints, production rates and manufacturing rules are stored in SQLite rather than hard-coded in the frontend.
+
+For example, the following commands update business parameters without modifying the application logic:
+
+```powershell
+.\.venv\Scripts\python.exe backend/scripts/update_parameter.py material-price MAT-001 36
+.\.venv\Scripts\python.exe backend/scripts/update_parameter.py max-pages square300 2
+.\.venv\Scripts\python.exe backend/scripts/update_parameter.py labour-rate labour 30
+```
+
+For the Docker deployment, run the update script inside the backend container:
+
+```powershell
+docker compose exec backend python scripts/update_parameter.py material-price MAT-001 36
+```
+
+The backend reads the current database values when validating an order or calculating a quotation. Refresh the browser to reload catalogue data; this also resets the current selection.
+
+## Cost estimation
+
+The quotation includes material costs, labour, machine time, consumables, additional charges, margin and shipping.
+
+Material consumption is calculated in batches using swatch dimensions, fabric width, order quantity and the configured wastage allowance. Customer-supplied fabric reduces the amount that needs to be purchased.
+
+Production time is calculated using setup time, processing time, order quantity and manufacturing complexity. Pattern alignment, fabric thickness and edge finishing can affect the applicable complexity factor.
+
+## Project walkthrough
+
+1. Click **Load 20-swatch example**. Defaults are 100 books, 20 swatches, a 300 × 300 mm book, nine swatches per page and 80 × 80 mm swatches.
+2. Search the catalogue, edit a dimension, inspect the validation message, then restore 80 mm. The backend determines whether Continue is enabled.
+3. Continue to costing: the order has 2,000 physical swatches(you can change this any time), three pages per book and 300 sample pages. Material consumption lists each variant's demand details inline, with about five rows visible. Scroll inside the table to see every material; the header and total material cost stay visible.
+4. Add or edit an activity, add a direct charge, and change margin or shipping. The API recalculates automatically. Back preserves the selected configuration.
+5. To demonstrate customer fabric, remove one selected swatch and add a customer material. Insufficient supply blocks costing until metres are increased or **Buy shortage** is selected with a known price.
+   
 ## Calculation assumptions
 
 - Each selected swatch is one design position per book. Demand is calculated in batches, without enumerating every physical swatch.
@@ -124,16 +170,41 @@ The engines receive an order and repository data; they do not query SQLite or de
 - Python `Decimal` handles money. Material batch costs, direct line costs, aggregate labour and machine charges use half-up rounding to pennies. Sum those rounded amounts for base cost; divide by `1 − margin` and round the selling price; add rounded shipping. Margin must be ≥ 0 and < 100%. VAT is excluded.
 - Required delivery is captured for reference; scheduling and lead-time promises are not implemented.
 
-## Tests
+## Testing
+
+Run the backend tests from the project root after installing the required test dependencies:
 
 ```powershell
-.\.runtime\python\python.exe -m pytest backend/tests -q
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+```
+
+Run the frontend tests and production build:
+
+```powershell
 cd frontend
 npm.cmd test
 npm.cmd run build
 ```
 
-The backend uses a freshly seeded temporary SQLite database per test. Frontend tests exercise React components with a mock HTTP boundary; an API integration test separately exercises FastAPI and SQLite. See `TEST_REPORT.md` for executed results and manual verification limits.
+Backend tests use temporary seeded SQLite databases. Frontend tests mock API responses, and an API integration test covers FastAPI and SQLite.
+
+## Cloudflare deployment
+
+The hosted demonstration uses Cloudflare Workers and Containers. Deployment files are maintained in the `cloudflare/` directory, separately from the local Docker Compose configuration.
+
+The hosted database should be treated as demonstration storage unless persistent storage has been configured and verified. Container-local database changes may not survive container restarts.
+
 ## Known limitations
 
-Selections live in browser memory and survive screen navigation, but not reloads. There is no quotation persistence, export, approval workflow, authentication or administration UI. Catalogue data is a session snapshot; validation and costing read fresh database values. The supplied attachment contained the implementation brief, but no SVG files or architecture documents; the navy-and-white design follows the brief rather than a verified pixel-exact reference recreation.
+- Configurations are held in browser memory and are lost on page reload.
+- Quotations are not saved or exported.
+- Authentication, approval workflows and an administration interface are not implemented.
+- Material estimation does not include optimised cutting layouts, pattern repeat losses, blade kerf or roll defects.
+- Delivery dates are recorded but production scheduling and lead-time estimation are not implemented.
+- Pricing and production rates are illustrative.
+
+## Further development
+
+For production use, SQLite could be replaced with PostgreSQL through the existing repository layer. A larger catalogue would benefit from indexed queries, server-side filtering and pagination.
+
+An administration interface could allow authorised staff to maintain materials, manufacturing rules and pricing data. Versioned rules and quotation snapshots would preserve historical pricing, while authentication and audit records would support multi-user operation.
