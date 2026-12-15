@@ -29,6 +29,11 @@ def test_api_workflow(database,monkeypatch):
         r=client.post('/api/calculate',json=order)
         assert r.status_code==200
         assert r.json()['pricing']['material']=='10.80'
+        assert r.json()['pricing']['labour_rate']=='24'
+        assert r.json()['pricing']['machine_rate']=='12'
+        standard = next(a for a in r.json()['activities'] if a['id']=='standard')
+        assert standard['labour_cost']=='7.20'
+        assert standard['machine_cost']=='2.00'
         order['books']=0
         assert client.post('/api/calculate',json=order).status_code==422
         assert client.post('/api/calculate',json={'swatches':[]}).status_code==422

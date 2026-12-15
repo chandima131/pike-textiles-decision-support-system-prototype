@@ -70,7 +70,7 @@ Open http://127.0.0.1:5173/. API documentation: http://127.0.0.1:8000/docs. Stop
 
 1. Click **Load 20-swatch example**. Defaults are 100 books, 20 swatches, a 300 × 300 mm book, nine swatches per page and 80 × 80 mm swatches.
 2. Search the catalogue, edit a dimension, inspect the validation message, then restore 80 mm. The backend determines whether Continue is enabled.
-3. Continue to costing: the order has 2,000 physical swatches, three pages per book and 300 sample pages. Open **View all swatches** for variant demand details.
+3. Continue to costing: the order has 2,000 physical swatches, three pages per book and 300 sample pages. Material consumption lists each variant's demand details inline, with about five rows visible. Scroll inside the table to see every material; the header and total material cost stay visible.
 4. Add or edit an activity, add a direct charge, and change margin or shipping. The API recalculates automatically. Back preserves the selected configuration.
 5. To demonstrate customer fabric, remove one selected swatch and add a customer material. Insufficient supply blocks costing until metres are increased or **Buy shortage** is selected with a known price.
 
@@ -118,8 +118,9 @@ The engines receive an order and repository data; they do not query SQLite or de
 - No blade kerf, roll defects, orientation optimisation, pattern repeat losses or inventory tracking. Pattern alignment changes production complexity; wastage remains the material's configured allowance.
 - Rules use only allowlisted fields (`cutting`, `thickness`, `pattern`) and operators (`eq`, `gte`). Highest priority wins; ties sort by rule ID. Seed order: explicit aligned 100, explicit heavy 90, thickness ≥ 2 mm 80, geometric pattern 70, standard 0. A standard request cannot override a thick-fabric requirement. Pinked edges multiply the chosen factor by the database setting.
 - Cutting classifications are mutually exclusive. Setup is charged once per active activity per order, not per roll or colourway. Mixed complexities use a quantity-weighted factor, preserving the summed processing time. Unused cutting activities show zero hours.
-- Labour and machine minutes are calculated separately: setup + quantity × unit minutes × factor. Convert to hours, then apply the separate hourly rates. Order-specific edits intentionally override production defaults; removed activities can be restored.
-- Consumables are separate from labour and machine time. The default direct costs are covers, mounting pages, binding materials, labels and packaging. Extra charges are flat order costs.
+- Labour and machine minutes are calculated separately: setup + quantity × unit minutes × factor. Below the total production time row, separate labour and machine cost calculations show the calculated hours multiplied by the configured hourly rate. The standard labour and assumed machine rates are labelled explicitly, and costs match the pricing summary. Order-specific edits intentionally override production defaults; removed activities can be restored.
+- Consumables are separate from labour and machine time. The default direct costs are covers, mounting pages, binding materials, labels and packaging. Extra charges are flat order costs. The direct-cost table includes a total matching the pricing summary.
+- Prototype assumptions are £24/hour for labour, £12/hour for machines and 10% material waste. The quotation panel lists these assumptions and identifies the manager portal as planned, not yet built. Rates returned by the API take precedence; the interface uses the standard hourly rates when an older API omits them.
 - Python `Decimal` handles money. Material batch costs, direct line costs, aggregate labour and machine charges use half-up rounding to pennies. Sum those rounded amounts for base cost; divide by `1 − margin` and round the selling price; add rounded shipping. Margin must be ≥ 0 and < 100%. VAT is excluded.
 - Required delivery is captured for reference; scheduling and lead-time promises are not implemented.
 

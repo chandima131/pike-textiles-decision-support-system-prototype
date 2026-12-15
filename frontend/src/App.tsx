@@ -108,7 +108,7 @@ export default function App() {
         <span className={screen === "costing" ? "active" : ""}>
           02 <b>Cost estimation</b>
         </span>
-        <small>GBP · excluding VAT</small>
+        {/* <small>GBP · excluding VAT</small> */}
       </nav>
       <main>
         {error && (

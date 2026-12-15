@@ -83,15 +83,21 @@ def calculate(order, data):
         machine_hours = (machine_setup + quantity*machine_unit*factor)/60 if quantity else D(0)
         activities.append(dict(id=activity_id,name=spec['name'],basis=spec['basis'],quantity=quantity,labour_setup=labour_setup,machine_setup=machine_setup,labour_unit=labour_unit,machine_unit=machine_unit,factor=factor,reason=reason,labour_hours=labour_hours,machine_hours=machine_hours))
     rates = {r['id']:D(r['rate']) for r in data['cost_rates']}
+    for activity in activities:
+        activity['labour_cost'] = money(activity['labour_hours'] * rates['labour'])
+        activity['machine_cost'] = money(activity['machine_hours'] * rates['machine'])
     direct = [dict(name=r['description'],quantity=counts[r['basis']],unit_price=D(r['rate']),cost=money(counts[r['basis']]*D(r['rate']))) for r in data['cost_rates'] if r['basis'] in counts]
     direct += [dict(name=c.name,quantity=1,unit_price=c.amount,cost=money(c.amount)) for c in order.extra_costs]
     material_cost = sum((r['cost'] for r in materials),D(0))
     labour = money(sum((a['labour_hours'] for a in activities),D(0))*rates['labour'])
     machine = money(sum((a['machine_hours'] for a in activities),D(0))*rates['machine'])
+    # Reconcile displayed activity amounts with the aggregate rounding used for pricing.
+    labour_rounding = labour - sum((a['labour_cost'] for a in activities), D(0))
+    machine_rounding = machine - sum((a['machine_cost'] for a in activities), D(0))
     other = sum((r['cost'] for r in direct),D(0))
     base = material_cost+labour+machine+other
     margin = order.margin if order.margin is not None else D(data['settings']['margin'])
     # A cost of GBP 100 with a 25% margin gives a price of GBP 133.33.
     selling = money(base/(1-margin))
-    return dict(summary=dict(books=order.books,distinct_swatches=len(order.swatches),physical_swatches=counts['swatch'],per_page=order.per_page,pages_per_book=counts['page']//order.books,total_pages=counts['page']),materials=materials,material_groups=list(groups.values()),activities=activities,direct_costs=direct,pricing=dict(material=material_cost,labour=labour,machine=machine,other=other,base=base,per_book=money(base/order.books),margin=margin,selling=selling,shipping=money(order.shipping),quotation=selling+money(order.shipping)))
+    return dict(summary=dict(books=order.books,distinct_swatches=len(order.swatches),physical_swatches=counts['swatch'],per_page=order.per_page,pages_per_book=counts['page']//order.books,total_pages=counts['page']),materials=materials,material_groups=list(groups.values()),activities=activities,direct_costs=direct,pricing=dict(material=material_cost,labour=labour,machine=machine,labour_rate=rates['labour'],machine_rate=rates['machine'],labour_rounding=labour_rounding,machine_rounding=machine_rounding,other=other,base=base,per_book=money(base/order.books),margin=margin,selling=selling,shipping=money(order.shipping),quotation=selling+money(order.shipping)))
 

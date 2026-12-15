@@ -95,9 +95,37 @@ def test_production_setup_units_and_rates(data,order):
     assert activities['standard']['labour_hours']==D('0.3')  # (10 + 100*.08)/60
     assert activities['standard']['machine_hours']==D(10)/60
     assert activities['heavy']['labour_hours']==0
+    assert activities['standard']['labour_cost']==D('7.20')
+    assert activities['standard']['machine_cost']==D('2.00')
+    assert activities['heavy']['labour_cost']==D('0.00')
+    assert activities['heavy']['machine_cost']==D('0.00')
     # Labour minutes: 18 cutting + 8 labels + 60 mounting + 130 binding + 55 packaging = 271.
     assert r['pricing']['labour']==D('108.40')
     assert r['pricing']['machine']==D('11.00')
+    assert r['pricing']['labour_rate']==D('24')
+    assert r['pricing']['machine_rate']==D('12')
+    assert r['pricing']['labour_rounding']==0
+    assert r['pricing']['machine_rounding']==0
+
+
+@pytest.mark.parametrize('labour_minutes,machine_minutes,adjustment', [
+    ('0.015', '0.03', '-0.01'),
+    ('0.009', '0.018', '0.01'),
+])
+def test_activity_costs_reconcile_with_aggregate_rounding(data, order, labour_minutes, machine_minutes, adjustment):
+    order.activities = [ActivityEdit(
+        id=f'custom-{i}', name=f'Inspection {i}', basis='order',
+        labour_setup=D(labour_minutes), machine_setup=D(machine_minutes),
+        labour_unit=0, machine_unit=0,
+    ) for i in range(2)]
+    result = calculate(order, data)
+
+    assert result['pricing']['labour'] == D('108.41')
+    assert result['pricing']['machine'] == D('11.01')
+    for kind in ('labour', 'machine'):
+        assert result['pricing'][f'{kind}_rounding'] == D(adjustment)
+        displayed_sum = sum((a[f'{kind}_cost'] for a in result['activities']), D(0))
+        assert displayed_sum + D(adjustment) == result['pricing'][kind]
 
 
 def test_margin_shipping_and_costs(data,order):
@@ -116,6 +144,8 @@ def test_custom_activity_bases_and_removal(data,order):
     assert a['quantity']==1
     assert a['labour_hours']==D('.5')
     assert a['machine_hours']==D('.15')
+    assert a['labour_cost']==D('12.00')
+    assert a['machine_cost']==D('1.80')
     order.activities[0].removed=True
     assert not any(a['id']=='custom' for a in calculate(order,data)['activities'])
 
@@ -156,4 +186,7 @@ def test_database_price_capacity_rate_updates(database,data,order):
         db.execute("UPDATE cost_rates SET rate='48' WHERE id='labour'")
     updated=load_data(database)
     assert not validate(order,updated).valid
-    assert calculate(order,updated)['pricing']['labour']==D('216.80')
+    recalculated=calculate(order,updated)
+    assert recalculated['pricing']['labour']==D('216.80')
+    assert recalculated['pricing']['labour_rate']==D('48')
+    assert next(a for a in recalculated['activities'] if a['id']=='standard')['labour_cost']==D('14.40')

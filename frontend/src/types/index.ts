@@ -51,6 +51,13 @@ export type Activity = {
   labour_hours?: number;
   machine_hours?: number;
 };
+export type ProductionActivity = Activity & {
+  quantity: number;
+  labour_hours: number;
+  machine_hours: number;
+  labour_cost: number;
+  machine_cost: number;
+};
 export type Order = {
   customer: string;
   delivery_date: string;
@@ -95,7 +102,7 @@ export type Result = {
     purchase: number;
     cost: number;
   }[];
-  activities: Activity[];
+  activities: ProductionActivity[];
   direct_costs: {
     name: string;
     quantity: number;

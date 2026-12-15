@@ -122,9 +122,9 @@ main {
   color: #9b7841;
 }
 h1 {
-  font-family: Georgia, serif;
+  font-family: inherit;
   font-size: 32px;
-  font-weight: 400;
+  font-weight: 600;
   margin: 9px 0;
 }
 p {
@@ -339,6 +339,88 @@ td small {
 }
 td b {
   font-weight: 600;
+}
+.material-consumption-scroll {
+  max-height: 360px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  border: 1px solid #e1e6eb;
+  border-radius: 4px;
+}
+.material-waste-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #e1e6eb;
+  border-radius: 4px;
+  background: #f6f8fa;
+  font-size: 11px;
+}
+.material-consumption-scroll:focus-visible {
+  outline: 3px solid #b58a41;
+  outline-offset: 2px;
+}
+.material-consumption-table {
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.material-consumption-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.material-consumption-table tbody tr {
+  height: 56px;
+}
+.material-consumption-table th,
+.material-consumption-table td {
+  white-space: nowrap;
+}
+.material-consumption-table th:nth-child(n + 4),
+.material-consumption-table td:nth-child(n + 4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.material-consumption-table .material-swatch-ids {
+  min-width: 110px;
+  max-width: 170px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.material-consumption-table tr > :last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: -1px 0 #e1e6eb;
+}
+.material-consumption-table tbody td:last-child {
+  background: white;
+  font-weight: 600;
+}
+.material-consumption-table thead th:last-child {
+  z-index: 3;
+}
+.material-consumption-table tfoot th,
+.material-consumption-table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #edf2f6;
+  border-top: 1px solid #cdd7df;
+  border-bottom: 0;
+  color: #23344a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.material-consumption-table tfoot th {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.material-consumption-table tfoot td {
+  z-index: 4;
+  text-align: right;
+}
+.material-scroll-hint {
+  margin: 10px 0 0;
 }
 td input,
 td select {
@@ -561,10 +643,11 @@ dd {
   font-size: 10px;
 }
 .summary-strip strong {
-  font-family: Georgia, serif;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
   display: block;
   font-size: 26px;
-  font-weight: 400;
+  font-weight: 600;
   margin-top: 7px;
 }
 .cost-grid {
@@ -577,6 +660,40 @@ dd {
 }
 .production {
   font-size: 10px;
+  min-width: 900px;
+}
+.production-cost {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.production tfoot th,
+.production tfoot td,
+.direct-costs tfoot th,
+.direct-costs tfoot td {
+  background: #edf2f6;
+  border-top: 1px solid #cdd7df;
+  font-weight: 700;
+}
+.production tfoot th,
+.direct-costs tfoot th {
+  color: #23344a;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.production tfoot th small {
+  display: block;
+  margin-top: 4px;
+  color: #637485;
+  font-size: 10px;
+  font-weight: 400;
+}
+.production .production-calculation {
+  white-space: nowrap;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .production td,
 .production th {
@@ -621,9 +738,10 @@ dd {
 }
 .quotation strong {
   display: block;
-  font-family: Georgia, serif;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
   font-size: 36px;
-  font-weight: 400;
+  font-weight: 600;
   margin: 12px 0;
 }
 .quotation small {
@@ -631,6 +749,25 @@ dd {
 }
 .pricing > p {
   margin-bottom: 0;
+}
+.cost-assumptions {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #dce2e7;
+  color: #637485;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.cost-assumptions p {
+  margin: 0;
+}
+.cost-assumptions strong {
+  color: #23344a;
+  font-weight: 600;
+}
+.cost-assumptions ul {
+  margin: 6px 0 10px;
+  padding-left: 16px;
 }
 @media (min-width: 1600px) {
   .catalogue {

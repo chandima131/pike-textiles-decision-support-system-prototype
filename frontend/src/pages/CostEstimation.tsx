@@ -9,6 +9,14 @@ export const gbp = (n: unknown) =>
   );
 /** Show metres and hours to three decimal places. */
 const fixed = (n: unknown) => Number(n).toFixed(3);
+const calculationHours = (hours: number) =>
+  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 6 }).format(hours);
+/** Show the waste allowance used in the calculated material demand. */
+const wastePercentage = (material: Result["materials"][number]) =>
+  new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    maximumFractionDigits: 2,
+  }).format(Number(material.wastage) / Number(material.net_length));
 /** Show calculated costs and let the user adjust the order. */
 export default function CostEstimation({
   order,
@@ -20,11 +28,16 @@ export default function CostEstimation({
   onBack: () => void;
 }) {
   const [result, setResult] = useState<Result | null>(null),
-    [details, setDetails] = useState(false),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [activity, setActivity] = useState<Activity | null>(null),
     [cost, setCost] = useState(false);
+  const wasteRates = new Set(result?.materials.map(wastePercentage));
+  const sharedWastePercentage = wasteRates.size === 1 ? [...wasteRates][0] : null;
+  const totalLabourHours = result?.activities.reduce((sum, a) => sum + Number(a.labour_hours), 0) ?? 0;
+  const totalMachineHours = result?.activities.reduce((sum, a) => sum + Number(a.machine_hours), 0) ?? 0;
+  const labourRate = result?.pricing.labour_rate ?? 24;
+  const machineRate = result?.pricing.machine_rate ?? 12;
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -75,10 +88,10 @@ export default function CostEstimation({
         ← Back to configuration
       </button>
       <div className="page-heading">
-        <div className="eyebrow">UNDERSTAND YOUR PRODUCTION</div>
+        {/* <div className="eyebrow">UNDERSTAND YOUR PRODUCTION</div> */}
         <h1>Cost estimation</h1>
         <p>
-          {order.customer} · A transparent estimate built from your selected
+          Estimate built from your selected
           materials.
         </p>
       </div>
@@ -116,44 +129,69 @@ export default function CostEstimation({
               <section className="panel">
                 <div className="section-title">
                   <div>
-                    <h2>Material consumption</h2>
+                    <h2 id="material-consumption-title">Material consumption</h2>
                     <p className="muted">
-                      Variant-level calculations, summarised by fabric.
+                      All selected materials, with quantities, usage and costs.
                     </p>
                   </div>
-                  <button
-                    className="secondary"
-                    onClick={() => setDetails(true)}
-                  >
-                    View all swatches ↗
-                  </button>
+                  <span className="count">{result.materials.length} material entries</span>
                 </div>
-                <div className="table-scroll">
-                  <table>
+                <p className="material-waste-note">
+                  <strong>{sharedWastePercentage
+                    ? `${sharedWastePercentage} waste allowance is included for all materials.`
+                    : "Waste allowance is included for all materials at the configured rates."}</strong>{" "}
+                  Required m = net m + waste m.
+                </p>
+                <div
+                  className="table-scroll material-consumption-scroll"
+                  role="region"
+                  aria-labelledby="material-consumption-title"
+                  aria-describedby={result.materials.length > 5 ? "material-scroll-hint" : undefined}
+                  tabIndex={0}
+                >
+                  <table className="material-consumption-table" aria-label="Selected material consumption">
                     <thead>
                       <tr>
-                        <th>Fabric</th>
-                        <th>Demands</th>
-                        <th>Required m</th>
-                        <th>Purchase m</th>
-                        <th>Material cost</th>
+                        {[
+                          "Swatch IDs", "Variant", "Material / colour", "Quantity",
+                          "Net m", sharedWastePercentage ? `Waste m (${sharedWastePercentage})` : "Waste m", "Required m", "Supplied m",
+                          "Purchase m", "£ / m", "Material cost",
+                        ].map((heading) => <th scope="col" key={heading}>{heading}</th>)}
                       </tr>
                     </thead>
                     <tbody>
-                      {result.material_groups.map((g) => (
-                        <tr key={g.fabric}>
+                      {result.materials.map((m, i) => (
+                        <tr key={i}>
+                          <td className="material-swatch-ids">{m.swatch_ids.join(", ")}</td>
+                          <td>{m.material_id}</td>
                           <td>
-                            <b>{g.fabric}</b>
+                            <b>{m.fabric}</b>
+                            <small>{m.colour}</small>
                           </td>
-                          <td>{g.variants}</td>
-                          <td>{fixed(g.required_length)}</td>
-                          <td>{fixed(g.purchase)}</td>
-                          <td>{gbp(g.cost)}</td>
+                          <td>{m.quantity.toLocaleString()}</td>
+                          <td>{fixed(m.net_length)}</td>
+                          <td>{fixed(m.wastage)}</td>
+                          <td>{fixed(m.required_length)}</td>
+                          <td>{fixed(m.supplied)}</td>
+                          <td>{fixed(m.purchase)}</td>
+                          <td>{m.unit_price === null ? "—" : gbp(m.unit_price)}</td>
+                          <td>{gbp(m.cost)}</td>
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colSpan={10}>Total material cost</th>
+                        <td>{gbp(result.pricing.material)}</td>
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
+                {result.materials.length > 5 && (
+                  <p id="material-scroll-hint" className="muted material-scroll-hint">
+                    Scroll within the table to view all {result.materials.length} material entries.
+                  </p>
+                )}
               </section>
               <section className="panel">
                 <div className="section-title">
@@ -161,7 +199,7 @@ export default function CostEstimation({
                     <h2>Production time & complexity</h2>
                     <p className="muted">
                       Setup minutes + quantity × processing minutes ×
-                      complexity.
+                      complexity. Cost = hours × hourly rate. L = labour; M = machine.
                     </p>
                   </div>
                   <button className="secondary" onClick={newActivity}>
@@ -169,7 +207,7 @@ export default function CostEstimation({
                   </button>
                 </div>
                 <div className="table-scroll">
-                  <table className="production">
+                  <table className="production" aria-label="Production time and costs">
                     <thead>
                       <tr>
                         <th>Activity / reason</th>
@@ -228,8 +266,39 @@ export default function CostEstimation({
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colSpan={6}>Total production time and cost</th>
+                        <td>{fixed(totalLabourHours)}</td>
+                        <td>{fixed(totalMachineHours)}</td>
+                        <td />
+                      </tr>
+                      <tr>
+                        <th scope="row" colSpan={2}>
+                          Labour cost
+                          <small>Standard labour rate: {gbp(labourRate)} / hour</small>
+                        </th>
+                        <td colSpan={5} className="production-calculation">
+                          {calculationHours(totalLabourHours)} hours × {gbp(labourRate)} / hour =
+                        </td>
+                        <td colSpan={2} className="production-cost">{gbp(result.pricing.labour)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row" colSpan={2}>
+                          Machine cost
+                          <small>Assumed machine rate: {gbp(machineRate)} / hour</small>
+                        </th>
+                        <td colSpan={5} className="production-calculation">
+                          {calculationHours(totalMachineHours)} hours × {gbp(machineRate)} / hour =
+                        </td>
+                        <td colSpan={2} className="production-cost">{gbp(result.pricing.machine)}</td>
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
+                <p className="muted">
+                  Displayed hours are rounded; costs use the full calculated hours.
+                </p>
                 {order.activities.some((a) => a.removed) && (
                   <button
                     className="text-button"
@@ -250,7 +319,7 @@ export default function CostEstimation({
                     + Add cost
                   </button>
                 </div>
-                <table>
+                <table className="direct-costs" aria-label="Other direct costs">
                   <thead>
                     <tr>
                       <th>Cost item</th>
@@ -293,6 +362,13 @@ export default function CostEstimation({
                       </tr>
                     ))}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row" colSpan={3}>Total direct costs</th>
+                      <td>{gbp(result.pricing.other)}</td>
+                      <td />
+                    </tr>
+                  </tfoot>
                 </table>
               </section>
             </div>
@@ -376,80 +452,22 @@ export default function CostEstimation({
                   This estimate uses current database rates. Changes recalculate
                   automatically.
                 </p>
+                <div className="cost-assumptions" role="note" aria-label="Cost assumptions">
+                  <p><strong>Assumptions</strong></p>
+                  <ul>
+                    <li>Labour rate: {gbp(labourRate)} / hour</li>
+                    <li>Machine rate: {gbp(machineRate)} / hour</li>
+                    <li>Material waste: {sharedWastePercentage ?? "varies by material"}</li>
+                  </ul>
+                  <p>
+                    These assumptions will be editable in the manager portal,
+                    which has not yet been built.
+                  </p>
+                </div>
               </section>
             </aside>
           </div>
         </>
-      )}
-      {details && result && (
-        <div className="overlay">
-          <section
-            className="modal large"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="details-title"
-          >
-            <div className="section-title">
-              <div>
-                <h2 id="details-title">Material consumption details</h2>
-                <p className="muted">
-                  Compatible demands share a cutting run. Metres include wastage
-                  before purchase rounding.
-                </p>
-              </div>
-              <button
-                className="icon"
-                aria-label="Close material details"
-                onClick={() => setDetails(false)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      "Swatch IDs",
-                      "Variant",
-                      "Material / colour",
-                      "Quantity",
-                      "Net m",
-                      "Waste m",
-                      "Required m",
-                      "Supplied m",
-                      "Purchase m",
-                      "£ / m",
-                      "Cost",
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.materials.map((m, i) => (
-                    <tr key={i}>
-                      <td>{m.swatch_ids.join(", ")}</td>
-                      <td>{m.material_id}</td>
-                      <td>
-                        {m.fabric}
-                        <small>{m.colour}</small>
-                      </td>
-                      <td>{m.quantity}</td>
-                      <td>{fixed(m.net_length)}</td>
-                      <td>{fixed(m.wastage)}</td>
-                      <td>{fixed(m.required_length)}</td>
-                      <td>{fixed(m.supplied)}</td>
-                      <td>{fixed(m.purchase)}</td>
-                      <td>{m.unit_price === null ? "—" : gbp(m.unit_price)}</td>
-                      <td>{gbp(m.cost)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
       )}
       {activity && (
         <div className="overlay">

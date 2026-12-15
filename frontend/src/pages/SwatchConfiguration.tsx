@@ -460,9 +460,9 @@ export default function SwatchConfiguration({
             >
               Continue to costing <span>→</span>
             </button>
-            <small className="muted">
+            {/* <small className="muted">
               Capacity and manufacturing rules checked by the backend.
-            </small>
+            </small> */}
           </section>
         </aside>
       </div>
