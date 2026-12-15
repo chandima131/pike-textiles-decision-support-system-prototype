@@ -1,0 +1,13 @@
+{
+  "name": "pike-textiles-cloudflare-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "wrangler login",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir .wrangler/check"
+  },
+  "devDependencies": {
+    "wrangler": "latest"
+  }
+}
